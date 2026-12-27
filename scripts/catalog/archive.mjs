@@ -88,7 +88,16 @@ export function readArchive(base, id) {
     checkPage(page);
     return page;
   });
-  const { revision, mcps, mcpTime, metricsAt, published } = meta;
+  const { revision, mcpTime, metricsAt, published } = meta;
+  check(
+    Array.isArray(meta.mcps) &&
+      meta.mcps.length <= 40 &&
+      (meta.moreMcps === undefined ||
+        (Array.isArray(meta.moreMcps) &&
+          meta.moreMcps.length <= 80 &&
+          meta.mcps.length === 40)),
+  );
+  const mcps = [...meta.mcps, ...(meta.moreMcps ?? [])];
   const { runs, next, turn, retry } = journal;
   return {
     id,

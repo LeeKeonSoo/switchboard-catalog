@@ -7,16 +7,16 @@
   "observedSlots": 1,
   "expectedSlots": 56,
   "hasFullWindow": false,
-  "largestGapSeconds": 18,
-  "attempts": 1,
-  "published": 1,
+  "largestGapSeconds": 12365,
+  "attempts": 2,
+  "published": 2,
   "partial": 1,
   "retained": 0,
   "failedLookups": 3,
   "lanes": {
     "popular": {
-      "tried": 3,
-      "indexed": 0,
+      "tried": 8,
+      "indexed": 4,
       "unavailable": 3,
       "failures": {
         "limit": 3,
@@ -24,13 +24,13 @@
         "rateLimit": 0,
         "other": 0
       },
-      "excluded": 0,
-      "passPercent": 0,
-      "medianRepoAgeSeconds": null
+      "excluded": 1,
+      "passPercent": 50,
+      "medianRepoAgeSeconds": 25910143
     },
     "fresh": {
-      "tried": 1,
-      "indexed": 1,
+      "tried": 2,
+      "indexed": 2,
       "unavailable": 0,
       "failures": {
         "limit": 0,
@@ -43,43 +43,54 @@
       "medianRepoAgeSeconds": 368
     }
   },
-  "lastDelivery": 1798361489,
+  "lastDelivery": 1798373854,
   "stale": false,
   "latest": {
-    "at": 1798361489,
-    "revision": 3,
-    "status": "partial",
+    "at": 1798373854,
+    "revision": 4,
+    "status": "published",
     "checked": 8,
-    "failed": 3,
-    "indexed": 1,
-    "listed": 290,
+    "sparse": 4,
+    "starSamples": 3,
+    "failed": 0,
+    "indexed": 5,
+    "listed": 436,
     "held": 0,
-    "duplicates": 0,
+    "duplicates": 9,
     "review": 0,
     "installs": 0,
-    "mcp": 40,
+    "mcp": 115,
     "popular": 50,
     "fresh": 50,
     "attempts": [
       {
         "lane": "popular",
-        "outcome": "failed",
-        "reason": "limit"
+        "outcome": "indexed",
+        "age": 25910143
+      },
+      {
+        "lane": "popular",
+        "outcome": "indexed",
+        "age": 41700451
+      },
+      {
+        "lane": "popular",
+        "outcome": "indexed",
+        "age": 22142997
+      },
+      {
+        "lane": "popular",
+        "outcome": "excluded"
       },
       {
         "lane": "fresh",
         "outcome": "indexed",
-        "age": 368
+        "age": 279
       },
       {
         "lane": "popular",
-        "outcome": "failed",
-        "reason": "limit"
-      },
-      {
-        "lane": "popular",
-        "outcome": "failed",
-        "reason": "limit"
+        "outcome": "indexed",
+        "age": 11907896
       }
     ],
     "oldestCheck": 1798265051

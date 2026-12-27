@@ -107,9 +107,10 @@ export function mergeSource(old, raw, id, at, lane) {
     ? { ...old, time: raw.time, stars: raw.stars, repoId: raw.repoId }
     : { ...raw };
   checkPage(page);
-  if (page.time > at + 600 || page.time < (old?.time ?? 0))
+  if (page.time > at + 1800 || page.time < (old?.time ?? 0))
     throw Error("invalid observation time");
   page.avatar ??= old?.avatar;
+  if (!raw.unchanged) page.inspectionVersion = 2;
   page.checked = at;
   page.lane = old?.lane ?? lane;
   page.observations = observations(old, page);
@@ -259,7 +260,7 @@ const collectionTerms = JSON.parse(
   .map((entry) => entry.connector)
   .filter((s) => typeof s === "string" && /^[a-z0-9.-]{2,60}$/i.test(s));
 
-export async function registryBatch(read, pages, turn) {
+export async function registryBatch(read, pages, turn, limit = 40) {
   // Only use public discovery inputs. Do not query the server with personal searches.
   const active = pages.filter((p) => !p.blocked && p.rows.length);
   const newest = active.findLast((p) => p.lane);
@@ -293,17 +294,28 @@ export async function registryBatch(read, pages, turn) {
   };
   for (const term of terms) groups.push(await get(term));
   const batch = new Map();
+  // Keep the signed envelope bounded even when every route is long.
+  let remaining = 650 * 1024;
+  const add = (r) => {
+    const key = lower(r.id);
+    if (batch.has(key)) return;
+    const size = Buffer.byteLength(JSON.stringify(r)) + 1;
+    if (size <= remaining) {
+      batch.set(key, r);
+      remaining -= size;
+    }
+  };
   for (let i = 0; i < 40; i++) {
     for (const group of groups) {
       const r = group[i];
-      if (r) batch.set(lower(r.id), r);
-      if (batch.size === 40) return [...batch.values()];
+      if (r) add(r);
+      if (batch.size === limit) return [...batch.values()];
     }
   }
-  if (batch.size < 40) {
+  if (batch.size < limit) {
     for (const r of await get("")) {
-      if (!batch.has(lower(r.id))) batch.set(lower(r.id), r);
-      if (batch.size === 40) break;
+      add(r);
+      if (batch.size === limit) break;
     }
   }
   if (!batch.size) throw Error("empty registry");
@@ -316,6 +328,7 @@ export async function collect(
     at = Math.floor(Date.now() / 1000),
     read = lookup,
     metrics,
+    recover = [],
     force = false,
   } = {},
 ) {
@@ -325,6 +338,8 @@ export async function collect(
     popular: 0,
     fresh: 0,
     checked: 0,
+    sparse: 0,
+    starSamples: 0,
     indexed: 0,
     unchanged: 0,
     held: 0,
@@ -372,7 +387,14 @@ export async function collect(
     .slice(0, 6)
     .map((old) => ({ id: old.repo, old }));
   let success = 0;
-  const queue = [...choices, ...older];
+  const repairs = [...new Set(recover.map(lower))]
+    .filter(
+      (id) => repo.test(id) && !byId.has(id) && Object.hasOwn(state.retry, id),
+    )
+    .slice(0, 3)
+    .map((id) => ({ id, lane: "popular", recovery: true }));
+  const queue = [...repairs, ...choices, ...older];
+  let rateLimited = false;
   let remainingBackups = 2;
   function replace(lane) {
     if (remainingBackups === 0) return;
@@ -386,7 +408,7 @@ export async function collect(
       ...reserves.splice(i, 1),
     );
   }
-  for (const { id, old, lane } of queue) {
+  for (const { id, old, lane, recovery } of queue) {
     if (report.checked >= 8) break;
     report.checked++;
     const key = lower(id);
@@ -394,11 +416,16 @@ export async function collect(
     if (attempt) report.attempts.push(attempt);
     try {
       const pin =
-        old && !old.blocked && !old.rows.some((r) => r.linkedRepo)
+        old &&
+        old.inspectionVersion === 2 &&
+        !old.blocked &&
+        !old.rows.some((r) => r.linkedRepo)
           ? old.commit
           : "";
       const data = await read("sync_publisher", id, pin);
       const page = mergeSource(old, data, id, at, lane);
+      if (recovery && page.stars < 10) throw Error("No longer popular");
+      if (data.sparse) report.sparse++;
       if (page.blocked) report.held++;
       if (!old && !page.rows.length) {
         state.retry[key] = at + 604800;
@@ -417,6 +444,7 @@ export async function collect(
         if (Number.isFinite(created) && created > 0 && created <= at)
           attempt.age = Math.floor(at - created);
       }
+      delete state.retry[key];
       byId.set(key, page);
       success++;
     } catch (e) {
@@ -432,7 +460,10 @@ export async function collect(
               ? "transfer"
               : "unavailable";
       }
-      if (throttled) break;
+      if (throttled) {
+        rateLimited = true;
+        break;
+      }
       if (attempt) replace(lane);
     }
   }
@@ -445,12 +476,94 @@ export async function collect(
     }
   }
   try {
-    state.mcps = await registryBatch(read, [...byId.values()], state.turn);
+    state.mcps = await registryBatch(read, [...byId.values()], state.turn, 120);
     state.mcpTime = at;
     report.mcp = state.mcps.length;
     success++;
   } catch {
     report.failed++;
+  }
+  // Reserve metadata-only requests for daily Star comparisons. These do
+  // not renew the timestamp of the last successful package inspection.
+  if (!rateLimited) {
+    const targets = new Map();
+    for (const [key, p] of byId) {
+      if (p.blocked || state.retry[key] || !p.rows.length) continue;
+      const points = [
+        ...(p.observations ?? []),
+        { repo: p.repo, time: p.time, stars: p.stars },
+        ...p.rows.flatMap((r) => (r.project ? [r.project] : [])),
+      ];
+      const wanted = new Set([
+        key,
+        ...p.rows.flatMap((r) => (r.project ? [lower(r.project.repo)] : [])),
+      ]);
+      for (const project of wanted) {
+        if (project === key && !p.repoId) continue;
+        const last = Math.max(
+          0,
+          ...points.filter((o) => lower(o.repo) === project).map((o) => o.time),
+        );
+        if (day(last) >= day(at)) continue;
+        const target = targets.get(project) ?? { project, last, pages: [] };
+        target.pages.push(key);
+        targets.set(project, target);
+      }
+    }
+    for (const { project, pages } of [...targets.values()]
+      .sort((a, b) => a.last - b.last)
+      .slice(0, 14)) {
+      try {
+        const sample = await read("star_sample", project);
+        if (
+          typeof sample?.repo !== "string" ||
+          lower(sample.repo) !== project ||
+          !count(sample.stars) ||
+          !count(sample.time) ||
+          sample.time < at - 300 ||
+          sample.time > at + 1800 ||
+          !count(sample.ownerId) ||
+          !sample.ownerId ||
+          !count(sample.repoId) ||
+          !sample.repoId
+        )
+          throw Error("invalid star sample");
+        for (const key of pages) {
+          const page = byId.get(key);
+          if (
+            page.ownerId !== sample.ownerId ||
+            (key === project && page.repoId !== sample.repoId)
+          ) {
+            if (key === project) {
+              byId.set(key, { ...page, blocked: true });
+              report.held++;
+              success++;
+            }
+            report.failed++;
+            continue;
+          }
+          const { repo, stars, time } = sample;
+          const point = { repo, stars, time };
+          const observations = page.observations ?? [];
+          const kept = observations.filter(
+            (o) =>
+              day(o.time) >= day(time) - 7 &&
+              !(lower(o.repo) === project && day(o.time) === day(time)),
+          );
+          const updated = {
+            ...page,
+            observations: [point, ...kept].slice(0, 48),
+          };
+          checkPage(updated);
+          byId.set(key, updated);
+          report.starSamples++;
+          success++;
+        }
+      } catch (e) {
+        report.failed++;
+        if (/\((403|429)\)/.test(String(e))) break;
+      }
+    }
   }
   if (metrics) {
     for (const [k, p] of byId) {

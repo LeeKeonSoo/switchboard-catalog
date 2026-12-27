@@ -15,6 +15,8 @@ export function recordRun(result, state, at) {
     revision: state.revision,
     status: result.status,
     checked: result.checked || 0,
+    sparse: result.sparse || 0,
+    starSamples: result.starSamples || 0,
     failed: result.failed || 0,
     indexed: result.indexed || 0,
     listed: paths.length,
@@ -104,7 +106,11 @@ export function quality(runs, at = Math.floor(Date.now() / 1000)) {
     observedDays,
     observedSlots: intervals.size,
     expectedSlots: 56,
-    hasFullWindow: daysElapsed >= 14 && observedDays >= 14 && largestGap <= DAY,
+    hasFullWindow:
+      daysElapsed >= 14 &&
+      observedDays >= 14 &&
+      intervals.size === 56 &&
+      largestGap <= DAY,
     largestGapSeconds: gaps.length ? largestGap : null,
     attempts: recent.length,
     published: delivered.length,

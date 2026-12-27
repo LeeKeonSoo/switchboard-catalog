@@ -135,7 +135,8 @@ export function openCatalog(directory, seeds, restore) {
     for (const [i, p] of state.pages.entries())
       ok(hash(bytes(p)) === m.pages[i].hash);
     ok(
-      hash(bytes(state.mcps)) === hash(bytes(m.mcps)) &&
+      hash(bytes(state.mcps)) ===
+        hash(bytes([...m.mcps, ...(m.moreMcps ?? [])])) &&
         state.mcpTime === m.mcpTime &&
         state.metricsAt === m.metricsAt,
     );
@@ -155,14 +156,17 @@ export function openCatalog(directory, seeds, restore) {
       return { repo: p.repo, hash: hash(blob), blob };
     });
     ok(size <= 12 * oneMiB);
+    ok(Array.isArray(state.mcps) && state.mcps.length <= 120);
     const meta = bytes({
       schema: 1,
       revision: state.revision,
       published: at,
       pages: objects.map(({ repo, hash }) => ({ repo, hash })),
-      mcps: state.mcps,
+      mcps: state.mcps.slice(0, 40),
       mcpTime: state.mcpTime,
       metricsAt: state.metricsAt,
+      // Older clients still verify the full signature and read the first 40.
+      ...(state.mcps.length > 40 ? { moreMcps: state.mcps.slice(40) } : {}),
     });
     const manifest = JSON.stringify({
       payload: meta.toString("base64url"),
