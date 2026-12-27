@@ -1,0 +1,64 @@
+name: Refresh signed catalog
+on:
+  schedule:
+    - cron: '23 1,7,13,19 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: public-catalog
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '22.22.0'
+          package-manager-cache: false
+      - name: Check trusted collector tools
+        run: shasum -a 256 -c tools.sha256
+      - name: Refresh and verify locally
+        id: collect
+        env:
+          SWITCHBOARD_PUBLISHER_PEM: ${{ secrets.SWITCHBOARD_PUBLISHER_PEM }}
+          SWITCHBOARD_METRICS_HOST: ${{ vars.SWITCHBOARD_METRICS_HOST }}
+          SWITCHBOARD_METRICS_TOKEN: ${{ secrets.SWITCHBOARD_METRICS_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$SWITCHBOARD_PUBLISHER_PEM" ]]; then
+            echo "::notice::Verification only. A publisher key has not been provisioned."
+            echo "mode=verify" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node scripts/catalog/deliver.mjs cycle . "$RUNNER_TEMP/next"
+          echo "mode=publish" >> "$GITHUB_OUTPUT"
+      - name: Publish all verified objects in one commit
+        if: steps.collect.outputs.mode == 'publish'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mv v1 "$RUNNER_TEMP/former"
+          mv "$RUNNER_TEMP/next/v1" v1
+          git add --all -- v1
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update signed discovery data'
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:main
+      - name: Verify delivery and signal failures
+        env:
+          MODE: ${{ steps.collect.outputs.mode }}
+        run: |
+          set -euo pipefail
+          if [[ "$MODE" == verify ]]; then
+            echo "Verification only. No new publication was attempted." >> "$GITHUB_STEP_SUMMARY"
+            node scripts/catalog/monitor.mjs "$GITHUB_REPOSITORY" --initial
+          else
+            node scripts/catalog/monitor.mjs "$GITHUB_REPOSITORY"
+          fi

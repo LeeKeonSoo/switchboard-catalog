@@ -1,0 +1,49 @@
+{
+  "windowDays": 14,
+  "startedAt": null,
+  "elapsedDays": 0,
+  "attemptedDays": 0,
+  "observedDays": 0,
+  "observedSlots": 0,
+  "expectedSlots": 56,
+  "hasFullWindow": false,
+  "largestGapSeconds": null,
+  "attempts": 0,
+  "published": 0,
+  "partial": 0,
+  "retained": 0,
+  "failedLookups": 0,
+  "lanes": {
+    "popular": {
+      "tried": 0,
+      "indexed": 0,
+      "unavailable": 0,
+      "failures": {
+        "limit": 0,
+        "transfer": 0,
+        "rateLimit": 0,
+        "other": 0
+      },
+      "excluded": 0,
+      "passPercent": null,
+      "medianRepoAgeSeconds": null
+    },
+    "fresh": {
+      "tried": 0,
+      "indexed": 0,
+      "unavailable": 0,
+      "failures": {
+        "limit": 0,
+        "transfer": 0,
+        "rateLimit": 0,
+        "other": 0
+      },
+      "excluded": 0,
+      "passPercent": null,
+      "medianRepoAgeSeconds": null
+    }
+  },
+  "lastDelivery": null,
+  "stale": true,
+  "latest": null
+}
