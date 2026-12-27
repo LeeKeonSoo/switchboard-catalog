@@ -1,36 +1,36 @@
 {
   "windowDays": 14,
-  "startedAt": null,
+  "startedAt": 1798361489,
   "elapsedDays": 0,
-  "attemptedDays": 0,
-  "observedDays": 0,
-  "observedSlots": 0,
+  "attemptedDays": 1,
+  "observedDays": 1,
+  "observedSlots": 1,
   "expectedSlots": 56,
   "hasFullWindow": false,
-  "largestGapSeconds": null,
-  "attempts": 0,
-  "published": 0,
-  "partial": 0,
+  "largestGapSeconds": 18,
+  "attempts": 1,
+  "published": 1,
+  "partial": 1,
   "retained": 0,
-  "failedLookups": 0,
+  "failedLookups": 3,
   "lanes": {
     "popular": {
-      "tried": 0,
+      "tried": 3,
       "indexed": 0,
-      "unavailable": 0,
+      "unavailable": 3,
       "failures": {
-        "limit": 0,
+        "limit": 3,
         "transfer": 0,
         "rateLimit": 0,
         "other": 0
       },
       "excluded": 0,
-      "passPercent": null,
+      "passPercent": 0,
       "medianRepoAgeSeconds": null
     },
     "fresh": {
-      "tried": 0,
-      "indexed": 0,
+      "tried": 1,
+      "indexed": 1,
       "unavailable": 0,
       "failures": {
         "limit": 0,
@@ -39,11 +39,49 @@
         "other": 0
       },
       "excluded": 0,
-      "passPercent": null,
-      "medianRepoAgeSeconds": null
+      "passPercent": 100,
+      "medianRepoAgeSeconds": 368
     }
   },
-  "lastDelivery": null,
-  "stale": true,
-  "latest": null
+  "lastDelivery": 1798361489,
+  "stale": false,
+  "latest": {
+    "at": 1798361489,
+    "revision": 3,
+    "status": "partial",
+    "checked": 8,
+    "failed": 3,
+    "indexed": 1,
+    "listed": 290,
+    "held": 0,
+    "duplicates": 0,
+    "review": 0,
+    "installs": 0,
+    "mcp": 40,
+    "popular": 50,
+    "fresh": 50,
+    "attempts": [
+      {
+        "lane": "popular",
+        "outcome": "failed",
+        "reason": "limit"
+      },
+      {
+        "lane": "fresh",
+        "outcome": "indexed",
+        "age": 368
+      },
+      {
+        "lane": "popular",
+        "outcome": "failed",
+        "reason": "limit"
+      },
+      {
+        "lane": "popular",
+        "outcome": "failed",
+        "reason": "limit"
+      }
+    ],
+    "oldestCheck": 1798265051
+  }
 }
