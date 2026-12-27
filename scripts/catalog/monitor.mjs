@@ -12,6 +12,9 @@ function origin(repo) {
 // Compare in chunks, stopping even if the upstream never supplies Content-Length.
 async function compare(request, url, expected, deadline) {
   const res = await request(url, {
+    // GitHub serves different cached revisions for gzip and identity.
+    // Desktop curl requests uncompressed objects. Check that exact variant.
+    headers: { "Accept-Encoding": "identity" },
     redirect: "error",
     signal: AbortSignal.any([deadline, AbortSignal.timeout(10000)]),
   });
