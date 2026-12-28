@@ -16,6 +16,7 @@ import {
   lstatSync,
 } from "node:fs";
 import { createServer } from "node:http";
+import { validChannels, validQueue } from "./discovery.mjs";
 
 const bytes = (v) => Buffer.from(JSON.stringify(v));
 const hash = (data) => createHash("sha256").update(data).digest("hex");
@@ -29,6 +30,7 @@ const repo = /^[a-zA-Z0-9_][\w.-]{0,127}\/[a-zA-Z0-9_][\w.-]{0,127}$/;
 const digest = /^[a-f0-9]{64}$/;
 export function checkPage(p) {
   ok(p && repo.test(p.repo) && /^[a-f0-9]{40}$/.test(p.commit));
+  ok(p.discoveredBy === undefined || validChannels(p.discoveredBy));
   ok(
     [
       p.stars,
@@ -144,6 +146,15 @@ export function openCatalog(directory, seeds, restore) {
   }
   function publish(changes, at = second()) {
     ok(changes.pages.length > 0 && changes.pages.length <= 80);
+    ok(
+      changes.candidateQueue === undefined ||
+        validQueue(changes.candidateQueue),
+    );
+    ok(
+      changes.indexNotBefore === undefined ||
+        (Number.isSafeInteger(changes.indexNotBefore) &&
+          changes.indexNotBefore > 0),
+    );
     const state = { ...changes, revision: changes.revision + 1 };
     const unique = new Set();
     let size = 0;

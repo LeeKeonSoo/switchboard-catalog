@@ -24,6 +24,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { checkPage, serveCatalog } from "./store.mjs";
 import { quality, readRuns } from "./quality.mjs";
+import { validQueue } from "./discovery.mjs";
 
 const exec = promisify(execFile);
 const hash = (body) => createHash("sha256").update(body).digest("hex");
@@ -75,6 +76,14 @@ export function readArchive(base, id) {
       Number.isSafeInteger(journal.next) &&
       Number.isSafeInteger(journal.turn),
   );
+  check(
+    journal.candidateQueue === undefined || validQueue(journal.candidateQueue),
+  );
+  check(
+    journal.indexNotBefore === undefined ||
+      (Number.isSafeInteger(journal.indexNotBefore) &&
+        journal.indexNotBefore > 0),
+  );
   let total = 0;
   const objects = new Map();
   const pages = meta.pages.map(({ repo, hash: digest }) => {
@@ -98,12 +107,23 @@ export function readArchive(base, id) {
           meta.mcps.length === 40)),
   );
   const mcps = [...meta.mcps, ...(meta.moreMcps ?? [])];
-  const { runs, next, turn, retry } = journal;
+  const { runs, next, turn, retry, candidateQueue, indexNotBefore } = journal;
   return {
     id,
     manifest,
     objects,
-    state: { revision, pages, mcps, mcpTime, metricsAt, next, turn, retry },
+    state: {
+      revision,
+      pages,
+      mcps,
+      mcpTime,
+      metricsAt,
+      next,
+      turn,
+      retry,
+      candidateQueue,
+      indexNotBefore,
+    },
     runs,
     published,
   };
@@ -159,8 +179,16 @@ export async function snapshot(store, root, output, previous) {
   // A first export carries the discovery data, never the operator's local
   // trial history. Only cycles restored from a public checkout count here.
   const runs = prior ? readRuns(root) : [];
-  const { turn, next, retry } = state;
-  const journal = bytes({ manifest: hash(manifest), turn, next, retry, runs });
+  const { turn, next, retry, candidateQueue, indexNotBefore } = state;
+  const journal = bytes({
+    manifest: hash(manifest),
+    turn,
+    next,
+    retry,
+    runs,
+    candidateQueue,
+    indexNotBefore,
+  });
   const checkpoint = JSON.stringify({
     payload: journal.toString("base64url"),
     signature: sign(null, journal, key).toString("base64url"),

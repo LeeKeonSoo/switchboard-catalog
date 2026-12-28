@@ -30,6 +30,7 @@ export function recordRun(result, state, at) {
     popular: result.popular || 0,
     fresh: result.fresh || 0,
     attempts: result.attempts ?? [],
+    discovery: result.discovery,
     oldestCheck: Math.min(...state.pages.map((p) => p.checked ?? p.time)),
   };
 }

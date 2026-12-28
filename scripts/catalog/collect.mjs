@@ -4,6 +4,12 @@ import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { readRuns, saveRuns, recordRun, observe } from "./quality.mjs";
 import { checkPage } from "./store.mjs";
+import {
+  chooseQueued,
+  gatherCandidates,
+  publicLists,
+  supplementalIndex,
+} from "./discovery.mjs";
 const exec = promisify(execFile);
 const helper = fileURLToPath(
   new URL("../../target/release/catalog-source", import.meta.url),
@@ -113,6 +119,7 @@ export function mergeSource(old, raw, id, at, lane) {
   if (!raw.unchanged) page.inspectionVersion = 2;
   page.checked = at;
   page.lane = old?.lane ?? lane;
+  if (old?.discoveredBy) page.discoveredBy = old.discoveredBy;
   page.observations = observations(old, page);
   const current = new Set(page.rows.map((r) => lower(r.folder)));
   const prior = [
@@ -330,6 +337,8 @@ export async function collect(
     metrics,
     recover = [],
     force = false,
+    index = read === lookup ? supplementalIndex : undefined,
+    lists = read === lookup ? publicLists : undefined,
   } = {},
 ) {
   const state = store.read();
@@ -348,6 +357,13 @@ export async function collect(
     mcp: 0,
     metrics: 0,
     partial: false,
+    discovery: {
+      found: {},
+      queued: 0,
+      attempted: {},
+      indexed: {},
+      unavailable: [],
+    },
   };
   if (!force && state.next > at)
     return { ...report, status: "cooldown", revision: state.revision };
@@ -356,9 +372,24 @@ export async function collect(
     Object.entries(state.retry).filter(([, t]) => t > at),
   );
   let choices = [],
-    reserves = [];
-  try {
-    const listing = await read("catalog", String(state.turn));
+    reserves = [],
+    sourceRows = {};
+  const requests = [
+    () => read("catalog", String(state.turn)),
+    () =>
+      index && !(state.indexNotBefore > at) ? index(state.turn, at) : undefined,
+    () => lists?.(state.turn),
+  ];
+  const attempts = await Promise.allSettled(
+    requests.map(async (load) => load()),
+  );
+  const [github, market, community] = attempts;
+  if (
+    github.status === "fulfilled" &&
+    Array.isArray(github.value?.rows) &&
+    Array.isArray(github.value?.fresh)
+  ) {
+    const listing = github.value;
     choices = selectSources(state, listing, at);
     // Two backup attempts can go to the same lane if its top two
     // projects both exceed the source limit. Never add extra API searches.
@@ -374,10 +405,34 @@ export async function collect(
     report.partial = !!listing.partial;
     report.popular = listing.rows.length;
     report.fresh = listing.fresh.length;
-  } catch {
+    sourceRows = { ...listing.channels };
+  } else {
     report.failed++;
     report.partial = true;
+    report.discovery.unavailable.push("github");
   }
+  for (const [channel, result] of [
+    ["index", market],
+    ["community", community],
+  ]) {
+    const value = result.status === "fulfilled" ? result.value : undefined;
+    if (value?.rows) sourceRows[channel] = value.rows;
+    if (channel === "index" && value?.reopen > at)
+      state.indexNotBefore = value.reopen;
+    if (result.status === "rejected" || value?.partial) {
+      report.partial = true;
+      report.discovery.unavailable.push(channel);
+    }
+  }
+  if (state.indexNotBefore <= at) delete state.indexNotBefore;
+  const known = new Set([...byId.keys(), ...Object.keys(state.retry)]);
+  const pending = gatherCandidates(
+    state.candidateQueue ?? [],
+    known,
+    sourceRows,
+    at,
+  );
+  report.discovery.found = pending.found;
   const older = state.pages
     .filter(
       (p) =>
@@ -393,12 +448,32 @@ export async function collect(
     )
     .slice(0, 3)
     .map((id) => ({ id, lane: "popular", recovery: true }));
-  const queue = [...repairs, ...choices, ...older];
+  const discovery = chooseQueued(
+    pending.queue,
+    state.turn,
+    state.retry,
+    at,
+    [...repairs, ...choices].map(({ id }) => id),
+  );
+  const hints = new Map(pending.queue.map((item) => [lower(item.id), item]));
+  // Keep the eight-repository budget. Protect existing publishers' refreshes
+  // by dropping a supplemental attempt before cutting below two revisits.
+  const extra = discovery.slice(
+    0,
+    Math.max(
+      0,
+      8 - repairs.length - choices.length - Math.min(older.length, 2),
+    ),
+  );
+  const queue = [...repairs, ...choices, ...extra, ...older];
+  const processed = new Set();
   let rateLimited = false;
   let remainingBackups = 2;
   function replace(lane) {
     if (remainingBackups === 0) return;
-    const i = reserves.findIndex((r) => r.lane === lane);
+    const i = reserves.findIndex(
+      (r) => r.lane === lane && !queue.some((q) => lower(q.id) === lower(r.id)),
+    );
     const olderAt = queue.findIndex((r) => r.old);
     if (i < 0) return;
     remainingBackups--;
@@ -408,10 +483,14 @@ export async function collect(
       ...reserves.splice(i, 1),
     );
   }
-  for (const { id, old, lane, recovery } of queue) {
+  for (const { id, old, lane, recovery, channel } of queue) {
     if (report.checked >= 8) break;
     report.checked++;
     const key = lower(id);
+    const route = channel ?? (lane ? "topic" : undefined);
+    if (route)
+      report.discovery.attempted[route] =
+        (report.discovery.attempted[route] ?? 0) + 1;
     const attempt = lane ? { lane, outcome: "failed" } : undefined;
     if (attempt) report.attempts.push(attempt);
     try {
@@ -427,6 +506,7 @@ export async function collect(
       if (recovery && page.stars < 10) throw Error("No longer popular");
       if (data.sparse) report.sparse++;
       if (page.blocked) report.held++;
+      processed.add(key);
       if (!old && !page.rows.length) {
         state.retry[key] = at + 604800;
         report.excluded++;
@@ -437,7 +517,16 @@ export async function collect(
         continue;
       }
       if (data.unchanged) report.unchanged++;
-      if (!old) report.indexed++;
+      if (!old) {
+        report.indexed++;
+        const sources = [
+          ...new Set([route, ...(hints.get(key)?.via ?? [])].filter(Boolean)),
+        ];
+        if (sources.length) page.discoveredBy = sources;
+        if (route)
+          report.discovery.indexed[route] =
+            (report.discovery.indexed[route] ?? 0) + 1;
+      }
       if (attempt) {
         attempt.outcome = "indexed";
         const created = Date.parse(page.created) / 1000;
@@ -464,9 +553,14 @@ export async function collect(
         rateLimited = true;
         break;
       }
+      processed.add(key);
       if (attempt) replace(lane);
     }
   }
+  state.candidateQueue = pending.queue.filter(
+    ({ id }) => !processed.has(lower(id)) && !byId.has(lower(id)),
+  );
+  report.discovery.queued = state.candidateQueue.length;
   // Retain all seeds. Bound rotating entries and postpone their rediscovery.
   for (const [k, p] of byId) {
     if (byId.size <= 69) break;
