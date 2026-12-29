@@ -62,6 +62,21 @@ export function checkPage(p) {
         digest.test(r.package),
     );
     ok(!seen.has(r.folder.toLowerCase()));
+    for (const [field, limit] of [
+      ["compatibility", 500],
+      ["license", 160],
+    ]) {
+      const value = r[field];
+      ok(
+        value === undefined ||
+          (typeof value === "string" &&
+            value.trim() &&
+            Array.from(value).length <= limit &&
+            !/[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/.test(
+              value,
+            )),
+      );
+    }
     seen.add(r.folder.toLowerCase());
   }
   ok(bytes(p).length <= oneMiB);

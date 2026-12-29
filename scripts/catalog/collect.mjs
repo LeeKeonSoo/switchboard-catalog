@@ -116,7 +116,7 @@ export function mergeSource(old, raw, id, at, lane) {
   if (page.time > at + 1800 || page.time < (old?.time ?? 0))
     throw Error("invalid observation time");
   page.avatar ??= old?.avatar;
-  if (!raw.unchanged) page.inspectionVersion = 2;
+  if (!raw.unchanged) page.inspectionVersion = 3;
   page.checked = at;
   page.lane = old?.lane ?? lane;
   if (old?.discoveredBy) page.discoveredBy = old.discoveredBy;
@@ -231,6 +231,35 @@ export function attachInstalls(page, items, at) {
     return { ...row, installs };
   });
   return { ...page, rows };
+}
+
+// Keep shelf space for longtime popular sources and recently discovered skills.
+// A held identity remains held even after many unrelated repositories arrive.
+export function retainPublishers(byId, retry, at, limit = 69) {
+  if (byId.size <= limit) return;
+  const fixed = new Set(
+    [...byId].filter(([, p]) => !p.lane || p.blocked).map(([id]) => id),
+  );
+  const rotating = [...byId].filter(([id]) => !fixed.has(id));
+  const available = Math.max(0, limit - fixed.size);
+  const detectedAt = (p) =>
+    Math.max(0, ...p.rows.map((row) => row.foundAt ?? 0));
+  const popular = rotating
+    .slice()
+    .sort(([, a], [, b]) => b.stars - a.stars || detectedAt(b) - detectedAt(a));
+  const recent = rotating
+    .slice()
+    .sort(([, a], [, b]) => detectedAt(b) - detectedAt(a) || b.stars - a.stars);
+  for (const [id] of popular.slice(0, Math.ceil(available / 2))) fixed.add(id);
+  for (const [id] of recent) {
+    if (fixed.size >= limit) break;
+    fixed.add(id);
+  }
+  for (const [id] of rotating) {
+    if (fixed.has(id)) continue;
+    byId.delete(id);
+    retry[id] = at + 604800;
+  }
 }
 
 export function registry(rows) {
@@ -425,12 +454,13 @@ export async function collect(
     }
   }
   if (state.indexNotBefore <= at) delete state.indexNotBefore;
-  const known = new Set([...byId.keys(), ...Object.keys(state.retry)]);
+  const known = new Set(byId.keys());
   const pending = gatherCandidates(
     state.candidateQueue ?? [],
     known,
     sourceRows,
     at,
+    state.retry,
   );
   report.discovery.found = pending.found;
   const older = state.pages
@@ -496,7 +526,7 @@ export async function collect(
     try {
       const pin =
         old &&
-        old.inspectionVersion === 2 &&
+        old.inspectionVersion === 3 &&
         !old.blocked &&
         !old.rows.some((r) => r.linkedRepo)
           ? old.commit
@@ -561,14 +591,7 @@ export async function collect(
     ({ id }) => !processed.has(lower(id)) && !byId.has(lower(id)),
   );
   report.discovery.queued = state.candidateQueue.length;
-  // Retain all seeds. Bound rotating entries and postpone their rediscovery.
-  for (const [k, p] of byId) {
-    if (byId.size <= 69) break;
-    if (p.lane) {
-      byId.delete(k);
-      state.retry[k] = at + 604800;
-    }
-  }
+  retainPublishers(byId, state.retry, at);
   try {
     state.mcps = await registryBatch(read, [...byId.values()], state.turn, 120);
     state.mcpTime = at;

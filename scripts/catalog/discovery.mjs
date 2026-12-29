@@ -53,7 +53,7 @@ export function validQueue(queue) {
   );
 }
 
-export function gatherCandidates(queue, known, sources, at) {
+export function gatherCandidates(queue, known, sources, at, retry = {}) {
   const pending = new Map(
     queue
       .filter(
@@ -73,7 +73,7 @@ export function gatherCandidates(queue, known, sources, at) {
       const key = row.id.toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
-      if (known.has(key)) continue;
+      if (known.has(key) || retry[key] > at) continue;
       const publisher = key.split("/")[0];
       const count = byOwner.get(publisher) ?? 0;
       if (count >= 2) continue;

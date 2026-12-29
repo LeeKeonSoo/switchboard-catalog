@@ -1,22 +1,22 @@
 {
   "windowDays": 14,
   "startedAt": 1798361489,
-  "elapsedDays": 0,
-  "attemptedDays": 2,
-  "observedDays": 2,
-  "observedSlots": 3,
+  "elapsedDays": 2,
+  "attemptedDays": 3,
+  "observedDays": 3,
+  "observedSlots": 4,
   "expectedSlots": 56,
   "hasFullWindow": false,
-  "largestGapSeconds": 47507,
-  "attempts": 4,
-  "published": 4,
-  "partial": 3,
+  "largestGapSeconds": 133965,
+  "attempts": 5,
+  "published": 5,
+  "partial": 4,
   "retained": 0,
-  "failedLookups": 7,
+  "failedLookups": 8,
   "lanes": {
     "popular": {
-      "tried": 16,
-      "indexed": 10,
+      "tried": 20,
+      "indexed": 13,
       "unavailable": 5,
       "failures": {
         "limit": 5,
@@ -24,13 +24,13 @@
         "rateLimit": 0,
         "other": 0
       },
-      "excluded": 1,
-      "passPercent": 62.5,
-      "medianRepoAgeSeconds": 26883916
+      "excluded": 2,
+      "passPercent": 65,
+      "medianRepoAgeSeconds": 25910143
     },
     "fresh": {
-      "tried": 4,
-      "indexed": 4,
+      "tried": 5,
+      "indexed": 5,
       "unavailable": 0,
       "failures": {
         "limit": 0,
@@ -40,71 +40,75 @@
       },
       "excluded": 0,
       "passPercent": 100,
-      "medianRepoAgeSeconds": 368
+      "medianRepoAgeSeconds": 335
     }
   },
-  "lastDelivery": 1798426290,
+  "lastDelivery": 1798560255,
   "stale": false,
   "latest": {
-    "at": 1798426290,
-    "revision": 6,
+    "at": 1798560255,
+    "revision": 7,
     "status": "partial",
     "checked": 8,
-    "sparse": 1,
-    "starSamples": 6,
+    "sparse": 2,
+    "starSamples": 13,
     "failed": 1,
     "indexed": 4,
-    "listed": 524,
+    "listed": 554,
     "held": 0,
-    "duplicates": 9,
+    "duplicates": 14,
     "review": 0,
     "installs": 0,
     "mcp": 115,
     "popular": 50,
-    "fresh": 50,
+    "fresh": 49,
     "attempts": [
       {
         "lane": "popular",
-        "outcome": "indexed",
-        "age": 24884439
+        "outcome": "excluded"
       },
       {
         "lane": "fresh",
         "outcome": "indexed",
-        "age": 335
+        "age": 13
       },
       {
         "lane": "popular",
         "outcome": "indexed",
-        "age": 32849475
+        "age": 13209296
       },
       {
         "lane": "popular",
         "outcome": "indexed",
-        "age": 24900067
+        "age": 34057664
+      },
+      {
+        "lane": "popular",
+        "outcome": "indexed",
+        "age": 3128288
       }
     ],
     "discovery": {
       "found": {
         "readme": 12,
-        "field": 0,
-        "emerging": 12,
-        "index": 13,
-        "community": 2
+        "field": 15,
+        "emerging": 0,
+        "index": 14,
+        "community": 13
       },
-      "queued": 76,
+      "queued": 116,
       "attempted": {
-        "topic": 2,
-        "community": 1,
-        "readme": 1
+        "topic": 3,
+        "readme": 1,
+        "field": 1
       },
       "indexed": {
         "topic": 2,
-        "community": 1,
-        "readme": 1
+        "readme": 1,
+        "field": 1
       },
       "unavailable": []
     },
-    "oldestCheck": 1798265054
+    "oldestCheck": 1798265056
   }
 }
