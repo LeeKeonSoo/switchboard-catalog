@@ -8,8 +8,10 @@ import {
   chooseQueued,
   gatherCandidates,
   publicLists,
+  repository,
   supplementalIndex,
 } from "./discovery.mjs";
+import { skillDirectory } from "./skill-directory.mjs";
 const exec = promisify(execFile);
 const helper = fileURLToPath(
   new URL("../../target/release/catalog-source", import.meta.url),
@@ -23,6 +25,18 @@ const safeText = (s, n) =>
   typeof s === "string" &&
   s.length <= n &&
   !/[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/.test(s);
+
+function mergeHints(primary = [], secondary = []) {
+  const rows = new Map();
+  for (let i = 0; i < 50 && rows.size < 50; i++) {
+    for (const row of [primary[i], secondary[i]]) {
+      if (repository(row?.id) && !rows.has(lower(row.id)))
+        rows.set(lower(row.id), row);
+      if (rows.size === 50) break;
+    }
+  }
+  return [...rows.values()];
+}
 export async function lookup(kind, term, slug = "") {
   // No service tokens, user home, shell or repository commands in the helper.
   const { stdout } = await exec(helper, [kind, term, slug], {
@@ -368,6 +382,7 @@ export async function collect(
     force = false,
     index = read === lookup ? supplementalIndex : undefined,
     lists = read === lookup ? publicLists : undefined,
+    directory = read === lookup ? skillDirectory : undefined,
   } = {},
 ) {
   const state = store.read();
@@ -388,6 +403,8 @@ export async function collect(
     partial: false,
     discovery: {
       found: {},
+      signals: {},
+      admitted: {},
       queued: 0,
       attempted: {},
       indexed: {},
@@ -408,11 +425,19 @@ export async function collect(
     () =>
       index && !(state.indexNotBefore > at) ? index(state.turn, at) : undefined,
     () => lists?.(state.turn),
+    () => directory?.(state.turn),
   ];
   const attempts = await Promise.allSettled(
     requests.map(async (load) => load()),
   );
-  const [github, market, community] = attempts;
+  const [github, market, community, directoryResult] = attempts;
+  const newer = new Set();
+  const include = (key, current, incoming) => {
+    const observed = mergeHints([], incoming);
+    report.discovery.signals[key] = observed.length;
+    for (const row of observed) newer.add(lower(row.id));
+    return mergeHints(current, observed);
+  };
   if (
     github.status === "fulfilled" &&
     Array.isArray(github.value?.rows) &&
@@ -435,6 +460,14 @@ export async function collect(
     report.popular = listing.rows.length;
     report.fresh = listing.fresh.length;
     sourceRows = { ...listing.channels };
+    if (Array.isArray(listing.repositoryMetadata)) {
+      const channel = state.turn < 6 ? "emerging" : "field";
+      sourceRows[channel] = include(
+        "repositoryMetadata",
+        sourceRows[channel],
+        listing.repositoryMetadata,
+      );
+    }
   } else {
     report.failed++;
     report.partial = true;
@@ -453,6 +486,19 @@ export async function collect(
       report.discovery.unavailable.push(channel);
     }
   }
+  const additional =
+    directoryResult.status === "fulfilled" && directoryResult.value;
+  if (Array.isArray(additional?.rows)) {
+    sourceRows.index = include(
+      "skillDirectory",
+      sourceRows.index,
+      additional.rows,
+    );
+  }
+  if (directoryResult.status === "rejected" || additional?.partial) {
+    report.partial = true;
+    report.discovery.unavailable.push("skillDirectory");
+  }
   if (state.indexNotBefore <= at) delete state.indexNotBefore;
   const known = new Set(byId.keys());
   const pending = gatherCandidates(
@@ -463,6 +509,7 @@ export async function collect(
     state.retry,
   );
   report.discovery.found = pending.found;
+  report.discovery.admitted = pending.admitted;
   const older = state.pages
     .filter(
       (p) =>
@@ -478,13 +525,26 @@ export async function collect(
     )
     .slice(0, 3)
     .map((id) => ({ id, lane: "popular", recovery: true }));
-  const discovery = chooseQueued(
-    pending.queue,
+  const reserved = [...repairs, ...choices].map(({ id }) => id);
+  // Use up to one additional check for a recent admission from the new sources;
+  // keep the other two rotating FIFO checks and the existing total of eight.
+  const priority = chooseQueued(
+    pending.queue.filter(
+      ({ id, first }) => first === at && newer.has(lower(id)),
+    ),
     state.turn,
     state.retry,
     at,
-    [...repairs, ...choices].map(({ id }) => id),
+    reserved,
+    1,
   );
+  const discovery = [
+    ...priority,
+    ...chooseQueued(pending.queue, state.turn, state.retry, at, [
+      ...reserved,
+      ...priority.map(({ id }) => id),
+    ]),
+  ];
   const hints = new Map(pending.queue.map((item) => [lower(item.id), item]));
   // Keep the eight-repository budget. Protect existing publishers' refreshes
   // by dropping a supplemental attempt before cutting below two revisits.
@@ -583,7 +643,7 @@ export async function collect(
         rateLimited = true;
         break;
       }
-      processed.add(key);
+      // Keep an existing hint so the retry can run after its source rotates.
       if (attempt) replace(lane);
     }
   }

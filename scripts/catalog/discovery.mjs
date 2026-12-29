@@ -14,7 +14,7 @@ const horizon = 14 * 86400;
 const capacity = 120;
 const perChannel = 12;
 
-function repository(id) {
+export function repository(id) {
   const parts = typeof id === "string" ? id.split("/") : [];
   return (
     parts.length === 2 &&
@@ -63,6 +63,7 @@ export function gatherCandidates(queue, known, sources, at, retry = {}) {
       .map((item) => [item.id.toLowerCase(), item]),
   );
   const found = {};
+  const firstSource = new Map();
   for (const channel of supplemental) {
     if (!Array.isArray(sources[channel])) continue;
     const seen = new Set();
@@ -74,18 +75,22 @@ export function gatherCandidates(queue, known, sources, at, retry = {}) {
       if (seen.has(key)) continue;
       seen.add(key);
       if (known.has(key) || retry[key] > at) continue;
-      const publisher = key.split("/")[0];
-      const count = byOwner.get(publisher) ?? 0;
-      if (count >= 2) continue;
-      byOwner.set(publisher, count + 1);
       const current = pending.get(key);
+      // Re-observing a queued source does not spend another admission.
+      if (!current) {
+        const publisher = key.split("/")[0];
+        const count = byOwner.get(publisher) ?? 0;
+        if (accepted >= perChannel || count >= 2) continue;
+        byOwner.set(publisher, count + 1);
+        accepted++;
+        firstSource.set(key, channel);
+      }
       pending.set(key, {
-        id: row.id,
+        id: current?.id ?? row.id,
         via: [...new Set([...(current?.via ?? []), channel])],
         first: current?.first ?? at,
         last: at,
       });
-      if (++accepted === perChannel) break;
     }
     found[channel] = seen.size;
   }
@@ -103,16 +108,23 @@ export function gatherCandidates(queue, known, sources, at, retry = {}) {
       if (retained.size === capacity) break;
     }
   }
-  return { queue: [...retained.values()], found };
+  const admitted = Object.fromEntries(
+    Object.keys(found).map((key) => [key, 0]),
+  );
+  for (const key of retained.keys()) {
+    const channel = firstSource.get(key);
+    if (channel) admitted[channel]++;
+  }
+  return { queue: [...retained.values()], found, admitted };
 }
 
-export function chooseQueued(queue, turn, retry, at, reserved = []) {
+export function chooseQueued(queue, turn, retry, at, reserved = [], limit = 2) {
   const used = new Set(reserved.map((id) => id.toLowerCase()));
   const usedOwners = new Set([...used].map((id) => id.split("/")[0]));
   const selected = [];
   for (
     let offset = 0;
-    offset < supplemental.length && selected.length < 2;
+    offset < supplemental.length && selected.length < limit;
     offset++
   ) {
     const channel = supplemental[(turn + offset) % supplemental.length];
@@ -137,7 +149,7 @@ export function chooseQueued(queue, turn, retry, at, reserved = []) {
   return selected;
 }
 
-const indexTerms = [
+export const indexTerms = [
   "frontend design",
   "testing",
   "data analysis",
@@ -221,7 +233,7 @@ async function indexQuery(term, order, request, at) {
   };
 }
 
-async function boundedText(body) {
+export async function boundedText(body) {
   const parts = [];
   let bytes = 0;
   for await (const chunk of body) {
