@@ -4,19 +4,19 @@
   "elapsedDays": 3,
   "attemptedDays": 4,
   "observedDays": 4,
-  "observedSlots": 6,
+  "observedSlots": 7,
   "expectedSlots": 56,
   "hasFullWindow": false,
   "largestGapSeconds": 133965,
-  "attempts": 10,
-  "published": 10,
-  "partial": 9,
+  "attempts": 11,
+  "published": 11,
+  "partial": 10,
   "retained": 0,
-  "failedLookups": 20,
+  "failedLookups": 22,
   "lanes": {
     "popular": {
-      "tried": 38,
-      "indexed": 23,
+      "tried": 41,
+      "indexed": 26,
       "unavailable": 10,
       "failures": {
         "limit": 10,
@@ -25,12 +25,12 @@
         "other": 0
       },
       "excluded": 5,
-      "passPercent": 60.5,
+      "passPercent": 63.4,
       "medianRepoAgeSeconds": 24900067
     },
     "fresh": {
-      "tried": 18,
-      "indexed": 13,
+      "tried": 21,
+      "indexed": 15,
       "unavailable": 0,
       "failures": {
         "limit": 0,
@@ -38,16 +38,16 @@
         "rateLimit": 0,
         "other": 0
       },
-      "excluded": 5,
-      "passPercent": 72.2,
+      "excluded": 6,
+      "passPercent": 71.4,
       "medianRepoAgeSeconds": 26037
     }
   },
-  "lastDelivery": 1798642806,
+  "lastDelivery": 1798664401,
   "stale": false,
   "latest": {
-    "at": 1798642806,
-    "revision": 12,
+    "at": 1798664401,
+    "revision": 13,
     "status": "partial",
     "checked": 8,
     "skillInspections": {
@@ -55,11 +55,11 @@
       "held": 0,
       "failed": 0
     },
-    "sparse": 3,
-    "starSamples": 12,
+    "sparse": 0,
+    "starSamples": 8,
     "failed": 2,
-    "indexed": 4,
-    "listed": 1122,
+    "indexed": 5,
+    "listed": 1190,
     "held": 0,
     "duplicates": 14,
     "review": 0,
@@ -73,74 +73,73 @@
       {
         "lane": "popular",
         "outcome": "indexed",
-        "age": 26230908
+        "age": 16349697
       },
       {
         "lane": "fresh",
         "outcome": "indexed",
-        "age": 96482
-      },
-      {
-        "lane": "fresh",
-        "outcome": "indexed",
-        "age": 23974559
+        "age": 15656
       },
       {
         "lane": "popular",
+        "outcome": "indexed",
+        "age": 16872677
+      },
+      {
+        "lane": "fresh",
         "outcome": "excluded"
       },
       {
         "lane": "popular",
         "outcome": "indexed",
-        "age": 21319976
+        "age": 30158078
       },
       {
         "lane": "fresh",
-        "outcome": "excluded"
+        "outcome": "indexed",
+        "age": 164107
       }
     ],
     "discovery": {
       "found": {
         "readme": 50,
-        "field": 0,
-        "emerging": 50,
-        "index": 25,
-        "community": 25
+        "field": 50,
+        "emerging": 0,
+        "index": 50,
+        "community": 45
       },
       "signals": {
-        "skillDirectory": 10,
-        "skillFilenames": 29
+        "repositoryMetadata": 50,
+        "skillDirectory": 32
       },
       "admitted": {
-        "readme": 0,
-        "field": 0,
-        "emerging": 4,
+        "readme": 1,
+        "field": 1,
+        "emerging": 0,
         "index": 4,
         "community": 0
       },
-      "queued": 116,
+      "queued": 117,
       "topicRetries": 0,
       "attempted": {
-        "topic": 2,
-        "emerging": 2,
-        "readme": 1,
-        "field": 1
+        "topic": 3,
+        "field": 2,
+        "emerging": 1
       },
       "indexed": {
-        "topic": 2,
-        "emerging": 1,
-        "field": 1
+        "topic": 3,
+        "field": 2
       },
       "unavailable": []
     },
     "oldestCheck": 1798361489
   },
   "skillInspection": {
-    "reportedSlots": 3,
-    "observedSlots": 3,
+    "reportedSlots": 4,
+    "observedSlots": 4,
     "expectedSlots": 56,
     "firstReportedAt": 1798605006,
-    "lastSucceededAt": 1798642806,
+    "lastSucceededAt": 1798664401,
     "stale": false
   }
 }
