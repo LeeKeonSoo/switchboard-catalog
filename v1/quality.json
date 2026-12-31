@@ -1,36 +1,36 @@
 {
   "windowDays": 14,
   "startedAt": 1798361489,
-  "elapsedDays": 3,
+  "elapsedDays": 4,
   "attemptedDays": 5,
   "observedDays": 5,
-  "observedSlots": 8,
+  "observedSlots": 9,
   "expectedSlots": 56,
   "hasFullWindow": false,
   "largestGapSeconds": 133965,
-  "attempts": 12,
-  "published": 12,
-  "partial": 11,
+  "attempts": 13,
+  "published": 13,
+  "partial": 12,
   "retained": 0,
-  "failedLookups": 25,
+  "failedLookups": 29,
   "lanes": {
     "popular": {
-      "tried": 44,
+      "tried": 48,
       "indexed": 29,
-      "unavailable": 10,
+      "unavailable": 12,
       "failures": {
-        "limit": 10,
+        "limit": 12,
         "transfer": 0,
         "rateLimit": 0,
         "other": 0
       },
-      "excluded": 5,
-      "passPercent": 65.9,
+      "excluded": 7,
+      "passPercent": 60.4,
       "medianRepoAgeSeconds": 25442036
     },
     "fresh": {
-      "tried": 23,
-      "indexed": 16,
+      "tried": 25,
+      "indexed": 18,
       "unavailable": 0,
       "failures": {
         "limit": 0,
@@ -39,103 +39,107 @@
         "other": 0
       },
       "excluded": 7,
-      "passPercent": 69.6,
-      "medianRepoAgeSeconds": 76952
+      "passPercent": 72,
+      "medianRepoAgeSeconds": 33644
     }
   },
-  "lastDelivery": 1798686006,
+  "lastDelivery": 1798707606,
   "stale": false,
   "latest": {
-    "at": 1798686006,
-    "revision": 14,
+    "at": 1798707606,
+    "revision": 15,
     "status": "partial",
     "checked": 8,
     "skillInspections": {
-      "succeeded": 7,
+      "succeeded": 5,
       "held": 0,
-      "failed": 1
+      "failed": 3
     },
     "sparse": 1,
     "starSamples": 13,
-    "failed": 3,
-    "indexed": 4,
-    "listed": 1629,
+    "failed": 4,
+    "indexed": 2,
+    "listed": 1618,
     "held": 0,
     "duplicates": 40,
     "review": 0,
     "installs": 0,
     "metrics": 0,
     "metricsFailures": 0,
-    "mcp": 120,
-    "popular": 0,
-    "fresh": 0,
+    "mcp": 115,
+    "popular": 50,
+    "fresh": 50,
     "attempts": [
       {
-        "lane": "fresh",
-        "outcome": "indexed",
-        "age": 589609
-      },
-      {
         "lane": "popular",
-        "outcome": "indexed",
-        "age": 89621402
-      },
-      {
-        "lane": "popular",
-        "outcome": "indexed",
-        "age": 37839361
+        "outcome": "excluded"
       },
       {
         "lane": "fresh",
+        "outcome": "indexed",
+        "age": 33644
+      },
+      {
+        "lane": "fresh",
+        "outcome": "indexed",
+        "age": 121
+      },
+      {
+        "lane": "popular",
         "outcome": "excluded"
       },
       {
         "lane": "popular",
-        "outcome": "indexed",
-        "age": 30092120
+        "outcome": "failed",
+        "reason": "limit"
+      },
+      {
+        "lane": "popular",
+        "outcome": "failed",
+        "reason": "limit"
       }
     ],
     "discovery": {
       "found": {
-        "emerging": 4,
-        "index": 30,
+        "readme": 50,
+        "field": 50,
+        "emerging": 50,
+        "index": 44,
         "community": 50
       },
       "signals": {
-        "commitHistory": 4
+        "repositoryMetadata": 50,
+        "skillDirectory": 25
       },
       "admitted": {
-        "emerging": 4,
-        "index": 0,
-        "community": 2
+        "readme": 1,
+        "field": 0,
+        "emerging": 2,
+        "index": 4,
+        "community": 0
       },
-      "queued": 115,
+      "queued": 118,
       "topicRetries": 0,
       "attempted": {
-        "emerging": 2,
-        "readme": 1,
+        "topic": 3,
+        "emerging": 1,
         "field": 1,
         "index": 1
       },
       "indexed": {
-        "emerging": 1,
-        "readme": 1,
-        "field": 1,
-        "index": 1
+        "topic": 1,
+        "emerging": 1
       },
-      "unavailable": [
-        "github",
-        "skillDirectory"
-      ]
+      "unavailable": []
     },
-    "oldestCheck": 1798361489
+    "oldestCheck": 1798373854
   },
   "skillInspection": {
-    "reportedSlots": 5,
-    "observedSlots": 5,
+    "reportedSlots": 6,
+    "observedSlots": 6,
     "expectedSlots": 56,
     "firstReportedAt": 1798605006,
-    "lastSucceededAt": 1798686006,
+    "lastSucceededAt": 1798707606,
     "stale": false
   }
 }
