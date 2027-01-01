@@ -1,36 +1,36 @@
 {
   "windowDays": 14,
   "startedAt": 1798361489,
-  "elapsedDays": 4,
+  "elapsedDays": 5,
   "attemptedDays": 6,
   "observedDays": 6,
   "observedSlots": 12,
   "expectedSlots": 56,
   "hasFullWindow": false,
   "largestGapSeconds": 133965,
-  "attempts": 15,
-  "published": 15,
-  "partial": 14,
+  "attempts": 16,
+  "published": 16,
+  "partial": 15,
   "retained": 0,
-  "failedLookups": 35,
+  "failedLookups": 39,
   "lanes": {
     "popular": {
-      "tried": 56,
-      "indexed": 32,
-      "unavailable": 16,
+      "tried": 59,
+      "indexed": 33,
+      "unavailable": 18,
       "failures": {
-        "limit": 15,
-        "transfer": 0,
+        "limit": 16,
+        "transfer": 1,
         "rateLimit": 0,
         "other": 1
       },
       "excluded": 8,
-      "passPercent": 57.1,
-      "medianRepoAgeSeconds": 25442036
+      "passPercent": 55.9,
+      "medianRepoAgeSeconds": 24900067
     },
     "fresh": {
-      "tried": 29,
-      "indexed": 19,
+      "tried": 32,
+      "indexed": 22,
       "unavailable": 0,
       "failures": {
         "limit": 0,
@@ -39,56 +39,51 @@
         "other": 0
       },
       "excluded": 10,
-      "passPercent": 65.5,
+      "passPercent": 68.8,
       "medianRepoAgeSeconds": 33644
     }
   },
-  "lastDelivery": 1798785007,
+  "lastDelivery": 1798814749,
   "stale": false,
   "latest": {
-    "at": 1798785007,
-    "revision": 17,
+    "at": 1798814749,
+    "revision": 18,
     "status": "partial",
     "checked": 8,
     "skillInspections": {
-      "succeeded": 5,
+      "succeeded": 6,
       "held": 0,
-      "failed": 3
+      "failed": 2
     },
-    "sparse": 3,
+    "sparse": 0,
     "starSamples": 13,
     "failed": 4,
-    "indexed": 3,
-    "listed": 1629,
+    "indexed": 4,
+    "listed": 1588,
     "held": 0,
     "duplicates": 40,
     "review": 0,
     "installs": 0,
     "metrics": 0,
     "metricsFailures": 0,
-    "mcp": 116,
+    "mcp": 0,
     "popular": 50,
     "fresh": 50,
     "attempts": [
       {
         "lane": "popular",
         "outcome": "indexed",
-        "age": 22657115
+        "age": 20109823
       },
       {
         "lane": "fresh",
         "outcome": "indexed",
-        "age": 63202
+        "age": 40
       },
       {
-        "lane": "popular",
+        "lane": "fresh",
         "outcome": "indexed",
-        "age": 26818362
-      },
-      {
-        "lane": "popular",
-        "outcome": "failed",
-        "reason": "unavailable"
+        "age": 854
       },
       {
         "lane": "popular",
@@ -98,49 +93,57 @@
       {
         "lane": "popular",
         "outcome": "failed",
-        "reason": "limit"
+        "reason": "transfer"
+      },
+      {
+        "lane": "fresh",
+        "outcome": "indexed",
+        "age": 530349
       }
     ],
     "discovery": {
       "found": {
         "readme": 50,
-        "field": 50,
+        "field": 0,
         "emerging": 50,
-        "index": 20,
-        "community": 50
+        "index": 23,
+        "community": 25
       },
       "signals": {
-        "repositoryMetadata": 50,
-        "skillDirectory": 10
+        "skillDirectory": 23,
+        "commitHistory": 5
       },
       "admitted": {
         "readme": 0,
         "field": 0,
         "emerging": 2,
         "index": 4,
-        "community": 1
+        "community": 0
       },
-      "queued": 119,
+      "queued": 118,
       "topicRetries": 0,
       "attempted": {
-        "topic": 3,
-        "index": 2,
-        "community": 1
+        "topic": 2,
+        "emerging": 2,
+        "community": 1,
+        "readme": 1
       },
       "indexed": {
         "topic": 2,
-        "index": 1
+        "emerging": 2
       },
-      "unavailable": []
+      "unavailable": [
+        "index"
+      ]
     },
     "oldestCheck": 1798421361
   },
   "skillInspection": {
-    "reportedSlots": 8,
-    "observedSlots": 8,
+    "reportedSlots": 9,
+    "observedSlots": 9,
     "expectedSlots": 56,
     "firstReportedAt": 1798605006,
-    "lastSucceededAt": 1798785007,
+    "lastSucceededAt": 1798814749,
     "stale": false
   }
 }
